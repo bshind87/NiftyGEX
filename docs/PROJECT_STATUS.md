@@ -1,7 +1,7 @@
 # NiftyGEX project status
 
-**Last updated:** 2026-11-17 (v3 checks reported, RQ1 wording updated everywhere, repository trimmed for review)
-**Plan of record:** proposal deck v9 as presented; v10 (`project_docs/Long_Attention_Short_Gamma_CS7150_Proposal_v10.pptx`) has the wording fixes (ladder steps 0–6, RQ1–RQ3)
+**Last updated:** 2026-11-29 (three-model final report and presentation in docs/submission/)
+**Plan of record:** proposal deck v9 as presented; v10 (kept locally, not in the repository) has the wording fixes (ladder steps 0–6, RQ1–RQ3)
 **Data config hash:** `1470391126a4` (all stage manifests in `outputs/manifests/`)
 **Eval config hash:** `552a3501001a` (forecast and development runs in `outputs/results/index.jsonl`)
 **Code:** main runs on `12b11a0`, E1–E3 on `60b6e18`, v3 checks on `56f802c`, clean-commit rerun on `d16f820` (all `git_dirty = false`). Commits are made through GitHub Desktop.
@@ -15,12 +15,12 @@ Status key: ✅ Completed · 🔄 In progress · ⏳ Pending · ⛔ Blocked · �
 
 All planned results are in: RQ1–RQ3, attention maps, E1–E3, the v3 checks and the clean-commit rerun. Remaining work is presentation and housekeeping:
 
-1. **Final presentation** (Dec 3 / 10): review the deck in `docs/deliverables/`, set the date, add the v3, limitations and next-steps slides (plan items D15–D23).
-2. **Final report:** add the v3 section, limitations and next steps (C9–C12), then regenerate.
+1. **Final presentation** (Dec 10): the HTML deck (`docs/deliverables/NiftyGEX_Final_Presentation.html`, PDF backup alongside) is the presenting version, with fresh speaker notes; review it, then add the v3, limitations and next-steps slides (plan items D15–D23) if wanted.
+2. **Final report:** after the presentation is final: add the v3 section, limitations and next steps (C9–C12), then regenerate.
 3. **G4:** approve marking the 2024-11-20 marker verified in `configs/regimes.yaml` (circular check done, no mismatch).
 4. Make the validation report's forward-quality table column order deterministic (values identical between runs).
 
-The presentation-document scripts (final report, deck, study guide, walkthrough) are kept locally and gitignored; the findings pages under `docs/` remain the committed results.
+The presentation-document scripts (final report, PowerPoint and HTML decks, study guide, walkthrough, model guide) and the proposal decks are kept locally and gitignored; the findings pages under `docs/` remain the committed results.
 
 ## Known issues
 
@@ -120,7 +120,7 @@ The presentation-document scripts (final report, deck, study guide, walkthrough)
 | F3 | RQ3 | ✅ | Gain +0.003 (19 walks before) vs −0.014 (7 after); Welch p 0.74 |
 | F4 | Attention maps and case studies | ✅ | `scripts/report_attention.py` → `outputs/reports/attention.json`, 4 figures `attention_*.png`, `docs/findings_attention.md`; the final report's attention section reads them. Pooling weights are a near-plain average; the rare concentrated days (4 of 1,552) all lock onto the day's largest OI-change % |
 | F5 | Midterm progress report (Oct 29) | ✅ | Word report generated from the pipeline: `scripts/write_progress_report.py` writes `docs/deliverables/NiftyGEX_Midterm_Progress_Report.docx` (gitignored). The backup notebook `notebooks/02_pipeline_and_features.ipynb` follows one day through every stage |
-| F6 | Proposal deck v10 fixes | ✅ | `project_docs/Long_Attention_Short_Gamma_CS7150_Proposal_v10.pptx`: the slide 13 "Adjust" label; "several times" with 3–5 seeds; "If it wins, why?" and "Why this could beat"; the win rule matches RQ1 (every competitor, on average); "archive of NSE data"; 26 exams; backup titles and notes. Slide 11's charts are still the 14:00 snapshot from the earlier pipeline (no longer rebuilt; the notebook now shows 15:15) |
+| F6 | Proposal deck v10 fixes | ✅ | Deck v10 (kept locally): the slide 13 "Adjust" label; "several times" with 3–5 seeds; "If it wins, why?" and "Why this could beat"; the win rule matches RQ1 (every competitor, on average); "archive of NSE data"; 26 exams; backup titles and notes. Slide 11's charts are still the 14:00 snapshot from the earlier pipeline (no longer rebuilt; the notebook now shows 15:15) |
 | F7 | Final report, code and reproducibility pass | 🔄 | The local `scripts/write_final_report.py` generates the Word final report from the results files: data, pipeline, models (with parameter counts), evaluation design, full ladder, RQ1–RQ3, ablations, attention maps, limitations, conclusion and reproducibility. Shared sections are in `src/niftygex_eval/report_sections.py` and `docx_report.py`. Regenerated 6 Nov with the attention maps, the Mac field-drop ablation and the exploratory E1–E3 section (the cluster's window runs are reported there, against a V100 reference). Clean-commit rerun done 10 Nov (`scripts/report_reproducibility.py` → `outputs/reports/reproducibility.json`, `docs/findings_reproducibility.md`): from `d16f820` into the `repro` profile, 2,367 data files identical and 1 within float rounding (2.2e-16), all manifest counts and flags equal, all 8 main runs' predictions identical, RQ tests identical; every rerun run records `git_dirty = false` |
 | F8 | Final presentation | 🔄 | `docs/deliverables/NiftyGEX_Final_Presentation.pptx` (gitignored): deck v10 extended with 10 results slides (scoreboard, RQ1–RQ3, attention maps, E1–E3, takeaways, deliverables) and 4 hidden backups; every number read from `outputs/results` and `outputs/reports`. Study guide for the Q&A: `docs/deliverables/NiftyGEX_Study_Guide.pdf`. Deck built by `scripts/build_final_deck.py` (recovered from the scratch builder; rebuilt the 10 Nov deck text-identically), with a new "What the scores mean" slide and RMSE/QLIKE-first scoreboard and Q1 slides. Awaiting review |
 
@@ -318,6 +318,15 @@ From `outputs/reports/missing_data.md`:
 
 **2026-11-17**
 - Repository trimmed for review: presentation-document generators and internal notes are kept locally (gitignored); README rewritten; code-reuse disclosure in README and PROVENANCE.md without names.
+
+**2026-11-24**
+- Presentation moves to an interactive HTML deck (same slides and numbers as the PowerPoint, plus slides on attention and the GRU, live token grid, attention map, GRU, rulers, scoreboard and attention maps); presentation date Dec 10; the report waits until the presentation is final.
+- The model guide and the deck's attention and GRU views use one retrained copy of attention + GRU (example walk, seed 11), labelled as an illustration; recorded results are unchanged.
+- Proposal decks (`project_docs/`) untracked and gitignored with the other presentation documents.
+**2026-11-29**
+- Final deliverables reframed around three models: HAR + GEX (traditional), tuned LightGBM (baseline) and attention + GRU built on HAR (final, the E1 hybrid run). Report and HTML presentation in `docs/submission/` (committed); their build scripts and the speaker notes stay local. The final model's comparisons with LightGBM and HAR + GEX were added after the choice, so they are labelled exploratory (Holm across the two); its registered E1 tests are reported as registered.
+
+- Talk planned for 15 minutes (timed script about 14.5 minutes), recorded on Teams; speaker notes with background and likely questions are generated from the deck (`NiftyGEX_Speaker_Notes.pdf`, local).
 
 ## Open questions
 

@@ -291,7 +291,7 @@ One row per liquid option leg of the day's nearest included expiry, per sequence
 | `oi_missing`, `previous_oi_missing` | Missing-input flags; values are never filled |
 | `prediction_at`, `lag` | The day's prediction snapshot, and snapshots back from it |
 
-`outputs/reports/tokens_report.json` reports tokens per prediction and per sequence snapshot, by lag, coverage by year, full-sequence days, and field missingness. `docs/findings_data.md` (`scripts/report_data.py`) shows them as figures.
+`outputs/reports/tokens_report.json` reports tokens per prediction and per sequence snapshot, by lag, coverage by year, full-sequence days, and field missingness. The data report (kept outside the repository) shows them as figures.
 
 **Token count.** Token counts vary by snapshot (about 70 by default). Sequence models must pad to a common length and use a padding mask; `token_index` gives the order. A narrower moneyness band is a planned ablation, not the default.
 

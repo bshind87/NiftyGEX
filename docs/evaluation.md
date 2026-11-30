@@ -46,7 +46,7 @@ The store lives at `outputs/results/` (gitignored).
 
 **Inputs.** `modeling_table` refuses to join features and targets whose manifests have different data config hashes.
 
-## Forecasting ladder (`niftygex_eval/forecast/`, `scripts/run_forecast.py`, `scripts/report_forecast.py`)
+## Forecasting ladder (`niftygex_eval/forecast/`, `scripts/run_forecast.py`)
 
 This is the proposal's main evaluation path. Every model predicts `log(rv_ratio_trailing)` at the T2 15:15 snapshot and is scored on the same walks and rows (`configs/eval.yaml`, section `forecast`).
 
@@ -60,7 +60,7 @@ This is the proposal's main evaluation path. Every model predicts `log(rv_ratio_
 
 **Outputs:**
 - `run_forecast.py`: one results-store run per model, plus `outputs/results/forecast_comparison.json`.
-- `report_forecast.py`: `outputs/reports/forecast_baselines.json`, `outputs/reports/figures/forecast_*.png` and `docs/findings_forecast.md`.
+- Report tables and figures are produced from these files by report scripts kept outside the repository.
 
 The neural models (steps 4–6) will implement the same interface.
 

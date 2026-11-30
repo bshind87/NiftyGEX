@@ -44,3 +44,16 @@ docs/study_guide_generated.md
 docs/walkthrough.md
 docs/handoff_asad.md
 docs/audit.md
+scripts/write_model_guide.py
+scripts/model_guide_template.html
+scripts/build_html_deck.py
+scripts/html_deck_template.html
+project_docs/
+# Submission folder: report and presentation are committed; build scripts and speaker notes stay local
+docs/submission/build/
+docs/submission/NiftyGEX_Speaker_Notes_3models.pdf
+docs/submission/~$*
+# Findings pages and the report scripts that generate them stay local
+docs/findings_*.md
+scripts/report_*.py
+CLAUDE.md
