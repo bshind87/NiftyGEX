@@ -2,7 +2,7 @@
 
 CS 7150 Deep Learning term project by Bhalchandra Shinde and Asad Mulani.
 
-Traders compress the NIFTY option chain into one number, gamma exposure (GEX). We ask whether a model that reads every contract (self-attention over about 70 option contracts per snapshot, plus a GRU over the last hour of snapshots) forecasts next-day volatility better than GEX-based, classical and tree-based models.
+Traders compress the NIFTY option chain into one number, gamma exposure (GEX). We ask whether a model that reads every contract (self-attention over about 70 option contracts per snapshot, plus a GRU over the last hour of snapshots) forecasts next-day volatility better than the GEX approach and a tuned tree model. Our final model builds that network on top of HAR, the standard volatility model, and learns HAR's errors.
 
 ## Research questions
 
@@ -14,26 +14,61 @@ Traders compress the NIFTY option chain into one number, gamma exposure (GEX). W
 
 Follow-up experiments E1–E3 and checks A1–A4 are exploratory, registered separately in `configs/eval_exploratory_v2.yaml` and `configs/eval_exploratory_v3.yaml` before their runs.
 
-## Results
+## Data and methods
 
-Every number comes from the results store written by the run scripts below; the result tables and findings pages are produced by report scripts kept outside the repository.
+- **Data:** a private archive of 5-minute NIFTY index options, futures, index and India VIX bars (1,824 trading days, 2018–2026), plus daily participant positions. Every row records when it became known, so features use only data available at the snapshot; gaps are flagged, never filled.
+- **Target:** y = log(next-day realized volatility ÷ its trailing 20-day mean), forecast at 15:15 each day. Realized volatility comes from 5-minute front-month futures returns.
+- **Testing:** walk-forward on weekly expiry cycles: at least 52 cycles of training, a 1-cycle gap, then 13 test cycles, giving 26 test periods (1,556 days). Tuning and early stopping use only a validation slice inside each training window; rows are never shuffled.
+- **Scores:** IC (Spearman rank correlation within each test period: are calm and wild days in the right order?), RMSE and QLIKE (the standard volatility loss). Models are compared with paired per-period tests and Diebold–Mariano tests on daily losses; Holm correction within each registered family.
 
-- **Final report and presentation:** [`docs/submission/`](docs/submission/). They compare three models: HAR + GEX (the traditional method), tuned LightGBM (the baseline) and the final model, attention + GRU built on HAR (HAR's forecast is an input and the network learns a correction to it). The final model was chosen from the exploratory E1 results; its comparisons with the two baselines are labelled exploratory.
-- **Pre-registered study (RQ1–RQ3):** attention + GRU has the lowest forecast error (RMSE and QLIKE) of the eight models and ranks next-day volatility on par with the best classical models; the pre-registered rule (a significant ranking gain over every classical model) is not met. Summarised in the report.
-- **Exploratory (E1–E3, A1–A4):** the option chain adds information as a correction to a volatility model, which led to the final model.
-- **Data validation:** [`docs/validation_report.md`](docs/validation_report.md). A rerun from a clean commit reproduces every data file and prediction.
-- **Design and terms:** [`docs/evaluation.md`](docs/evaluation.md), [`docs/glossary.md`](docs/glossary.md).
+## Models
+
+| Role | Model | What it does |
+|---|---|---|
+| Traditional method | **HAR + GEX** | HAR (recent volatility at 1, 5 and 20 days plus today so far) plus the GEX number in three sign conventions; ridge regression |
+| Baseline | **Tuned LightGBM** | Gradient-boosted trees on 40 summary numbers of the chain and volatility, tuned inside each training window |
+| Final model | **Attention + GRU built on HAR** | Reads every contract of the last hour and learns a correction to HAR's forecast |
+
+The final model, in five steps:
+
+1. Each contract at each of the last 12 snapshots (5 minutes apart, about 71 contracts each) becomes 15 numbers, embedded to 64.
+2. Self-attention (2 layers × 4 heads) lets contracts exchange information, with no position encoding.
+3. Attention pooling summarises each snapshot into one 64-number vector.
+4. A GRU reads the 12 summaries in time order.
+5. A small head combines the GRU memory, a 14-number volatility state and **HAR's forecast**, and predicts HAR's error; the forecast is HAR's forecast plus that correction.
+
+Trained with the Huber loss, AdamW and early stopping; three seeds averaged (112,289 parameters).
+
+Models explored on the way (in the report): persistence, HAR, DeepSets, self-attention and plain attention + GRU (the pre-registered ladder), plus HAR corrections, a state-only control and forecast averages (exploratory E1), longer history (E2) and a 1–2 hour horizon (E3).
+
+## Findings
+
+Next-day scores, mean over the 26 test periods (IC: higher is better; RMSE and QLIKE: lower is better):
+
+| Model | IC | RMSE | QLIKE |
+|---|---|---|---|
+| HAR + GEX | 0.445 | 0.289 | 0.232 |
+| Tuned LightGBM | 0.448 | 0.299 | 0.225 |
+| **Attention + GRU built on HAR** | 0.492 | 0.277 | 0.188 |
+
+- **The final model is best on every score.** Against LightGBM it gains +0.044 IC (Holm p 0.0087, better in 20 of 26 periods), with 7.4% lower RMSE (p 0.0011) and 16.3% lower QLIKE (p 0.052, not significant). Against HAR + GEX it gains +0.047 IC (Holm p 0.0087), with 4.2% lower RMSE and 18.8% lower QLIKE (both significant).
+- **How we got there (pre-registered RQ1–RQ3).** Plain attention + GRU had the lowest error of eight models but ranked days only on par with HAR, HAR + GEX and LightGBM (IC 0.447), so the pre-registered win rule was not met. Switching off contract interactions or history changed nothing detectable, and there was no sign of a break at the November 2024 rule change (Welch p 0.74).
+- **Follow-ups (exploratory, registered before running).** E1: building on HAR helps; the final design beat plain attention + GRU by +0.047 IC (Holm p 0.037) and HAR by +0.057 (Holm p 0.012). E2: more history did not help. E3: over 1–2 hours, simple intraday models win.
+- **Reading.** GEX is not wrong but incomplete: HAR captures the persistent part of risk, and the full option chain carries a smaller, predictable correction to it. Attention pooling stays close to a plain average, so the network behaves like a learned sum over contracts.
+- **Caveat.** The final model was chosen after the exploratory E1 results. Its comparisons with LightGBM and HAR + GEX were added afterwards and are labelled exploratory (Holm across the two); they should be confirmed on new data.
+
+The full analysis is in the final report, [`docs/submission/NiftyGEX_Final_Report_3models.pdf`](docs/submission/NiftyGEX_Final_Report_3models.pdf). Data validation: [`docs/validation_report.md`](docs/validation_report.md); design and terms: [`docs/evaluation.md`](docs/evaluation.md), [`docs/glossary.md`](docs/glossary.md). A rerun from a clean commit reproduces every data file and prediction.
 
 ## Repository layout
 
 ```text
 src/niftygex/        data layer: cleaning, pricing, GEX, features, tokens, targets (no modelling)
 src/niftygex_eval/   evaluation layer: walk-forward harness, classical and neural models, statistics, results store
-scripts/             one entry point per stage, model run or report
+scripts/             one entry point per data stage or model run
 configs/             data, regimes, evaluation and exploratory configs; path profiles
 hpc/                 job scripts for the exploratory GPU runs (Northeastern Explorer; see docs/hpc.md)
 tests/               unit, leakage and stage-contract tests
-docs/                schema, pricing, evaluation design, findings, glossary, project status
+docs/                schema, pricing, evaluation design, glossary, project status; submission/ holds the final report
 notebooks/           walk-through notebooks (read only)
 ```
 
