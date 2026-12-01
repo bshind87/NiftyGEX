@@ -15,7 +15,7 @@ Status key: ✅ Completed · 🔄 In progress · ⏳ Pending · ⛔ Blocked · �
 
 All planned results are in: RQ1–RQ3, attention maps, E1–E3, the v3 checks and the clean-commit rerun. Remaining work is presentation and housekeeping:
 
-1. **Final presentation** (Dec 10): the HTML deck (`docs/deliverables/NiftyGEX_Final_Presentation.html`, PDF backup alongside) is the presenting version, with fresh speaker notes; review it, then add the v3, limitations and next-steps slides (plan items D15–D23) if wanted.
+1. **Final presentation** (Dec 3): the three-model HTML deck in `docs/submission/` (20 slides following the professor's outline, plus backups; PDF backup and speaker notes kept local). **Final report due 12/17**: `docs/submission/NiftyGEX_Final_Report_3models.docx`; still needs Asad's individual reflection, then a check against the professor's sample documents.
 2. **Final report:** after the presentation is final: add the v3 section, limitations and next steps (C9–C12), then regenerate.
 3. **G4:** approve marking the 2024-11-20 marker verified in `configs/regimes.yaml` (circular check done, no mismatch).
 4. Make the validation report's forward-quality table column order deterministic (values identical between runs).
