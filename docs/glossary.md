@@ -148,3 +148,13 @@ Terms used across the code, reports and status page. Definitions follow the impl
 | **Run id / `git_commit` / `git_dirty`** | Each results-store run records its id, the code commit and whether the working tree had uncommitted edits |
 | **Results store** | `outputs/results/`: one directory per run (`run.json`, predictions, walk metrics, attention) plus `index.jsonl` |
 | **Parquet** | Columnar file format for all data stages |
+
+## Neural model terms
+
+- **Token**: one option contract at one snapshot, described by 15 numbers (moneyness, call/put, IV, Greeks, open interest and so on).
+- **Padding mask**: marks which contract slots are real (True) and which are padding (False), since the number of contracts changes from snapshot to snapshot.
+- **Self-attention**: every contract looks at every other contract in the same snapshot and updates its own description; no position encoding, so contract order does not matter.
+- **Attention pooling**: one learned query per head weights the contracts and sums them into one 64-number chain summary; a learned version of the fixed GEX sum.
+- **Count channel**: log(1 + number of real contracts), appended to the pooled summary, because an average cannot tell 8 contracts from 16 copies of them.
+- **GRU**: a recurrent network that reads the chain summaries of the last hour in time order and keeps a 64-number memory.
+- **Residual (correction) learning**: the final model predicts HAR's error and adds it to HAR's forecast, instead of predicting volatility from scratch.
