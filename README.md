@@ -127,3 +127,7 @@ Stage-contract tests are skipped when `data/` has not been built.
 ## Code reuse
 
 The data-pipeline code builds on pre-existing code from an earlier personal project co-developed by one of the authors, adapted for this study. The adapted files are listed in [`PROVENANCE.md`](PROVENANCE.md).
+
+## Neural models
+
+`src/niftygex_eval/nn/models.py` holds the three networks of the ladder (steps 4 to 6): DeepSets, self-attention and attention + GRU, built with `build_model(name, n_token_features, n_state_features, config)`. The design, the edge cases (empty snapshots, padding, contract order) and the parameter counts are described in [`docs/model_architecture.md`](docs/model_architecture.md). Acceptance tests: `tests/test_nn_models.py`; extra checks: `tests/test_nn_models_extra.py`.
