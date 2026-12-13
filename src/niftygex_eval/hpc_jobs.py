@@ -76,6 +76,16 @@ def v3_job_list(seeds: list[int], horizons: list[int]) -> list[Job]:
     return jobs
 
 
+def v4_job_list(seeds: list[int], variants: list[str]) -> list[Job]:
+    """The exploratory v4 GPU jobs (configs/eval_exploratory_v4.yaml): the final model under each window variant.
+
+    The E1 final model took 3.5-4.3 min per seed on a V100 for 26 walks; 4-cycle test blocks give about 3x as many
+    walks and a rolling 52-cycle window trains on fewer days, so every job is short (gpu-short).
+    """
+    return [Job(f"v4_{variant}_s{seed}", "v4_windows", f"scripts/run_exploratory_v4.py --variants {variant} --seed {seed}",
+                group=f"v4_{variant}") for variant in variants for seed in seeds]
+
+
 def render_script(job: Job, settings: dict[str, Any], gpu_type: str, walk_minutes: float | None) -> str:
     """The sbatch script of one job; partition and time limit are set by the scheduler at submission."""
     resources, scratch, code = settings["resources"], settings["scratch_dir"], settings["code_dir"]

@@ -57,3 +57,5 @@ docs/submission/~$*
 docs/findings_*.md
 scripts/report_*.py
 CLAUDE.md
+# Sample reports from an earlier course batch (reference only, not ours to publish)
+docs/report_templates/

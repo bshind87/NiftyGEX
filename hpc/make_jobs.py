@@ -17,8 +17,8 @@ from pathlib import Path
 import yaml
 
 from niftygex.config import REPO_ROOT
-from niftygex_eval.config import load_exploratory_config, load_exploratory_v3_config
-from niftygex_eval.hpc_jobs import expand, job_list, render_script, v3_job_list
+from niftygex_eval.config import load_exploratory_config, load_exploratory_v3_config, load_exploratory_v4_config
+from niftygex_eval.hpc_jobs import expand, job_list, render_script, v3_job_list, v4_job_list
 
 
 def settings() -> dict:
@@ -35,7 +35,7 @@ def main() -> None:
     hpc = settings()
     parser = argparse.ArgumentParser()
     parser.add_argument("--gpu-type", default=hpc["gpu_type"])
-    parser.add_argument("--set", default="v2", choices=["v2", "v3"], help="job set: E1-E3 (v2) or the v3 checks A2 and A4")
+    parser.add_argument("--set", default="v2", choices=["v2", "v3", "v4"], help="job set: E1-E3 (v2), the v3 checks A2 and A4, or v4 (windows)")
     args = parser.parse_args()
     gpu_type = ("h200" if idle_h200() else "v100-sxm2") if args.gpu_type == "auto" else args.gpu_type
     cfg = load_exploratory_config()
@@ -46,13 +46,18 @@ def main() -> None:
         if v3["compute"]["gpu_type"] != gpu_type:
             raise SystemExit(f"v3 registers GPU type {v3['compute']['gpu_type']}, not {gpu_type}")
         horizons = [int(h) for h in v3["a4_e3_training_budget"]["horizons"]]
+    if args.set == "v4":
+        v4 = load_exploratory_v4_config()["exploratory_v4"]
+        if v4["compute"]["gpu_type"] != gpu_type:
+            raise SystemExit(f"v4 registers GPU type {v4['compute']['gpu_type']}, not {gpu_type}")
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
     directory = Path(hpc["scratch_dir"]) / "outputs" / "hpc" / "jobs"
     directory.mkdir(parents=True, exist_ok=True)
     listed = []
     estimates_path = REPO_ROOT / "hpc" / "estimates.yaml"
     walk_minutes = (yaml.safe_load(estimates_path.read_text()) or {}).get("walk_minutes", {}) if estimates_path.exists() else {}
-    for job in (v3_job_list(seeds, horizons) if args.set == "v3" else job_list(seeds, horizons)):
+    chosen = {"v3": lambda: v3_job_list(seeds, horizons), "v4": lambda: v4_job_list(seeds, list(v4["windows"]["variants"]))}
+    for job in chosen.get(args.set, lambda: job_list(seeds, horizons))():
         path = directory / f"{job.name}.sbatch"
         path.write_text(render_script(job, hpc, gpu_type, walk_minutes.get(job.group)))
         listed.append({"name": job.name, "wave": job.wave, "command": job.command, "kind": job.kind, "group": job.group, "script": str(path)})

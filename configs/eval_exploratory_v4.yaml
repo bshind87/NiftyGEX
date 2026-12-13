@@ -1,0 +1,44 @@
+# Exploratory check W: shorter and rolling training windows for the final model (feedback at the final presentation,
+# December 2026). Registered here before any of its runs. Separate from configs/eval.yaml (the pre-registered RQ1-RQ3,
+# eval config hash 552a3501001a), configs/eval_exploratory_v2.yaml (E1-E3) and configs/eval_exploratory_v3.yaml;
+# none is changed. Every run made under this file records its own hash (exploratory_v4_hash) and the label
+# "exploratory". Model, inputs, training, seeds, harness rules and metrics are those of the E1 final model.
+
+label: exploratory
+alpha: 0.05
+
+# Device rule as in E1-E3: the variants are compared with the E1 final model, which ran on V100s.
+compute:
+  gpu_type: v100-sxm2
+  device: cuda
+references:
+  main_eval_config_hash: 552a3501001a7610276f8828980db4e6546aa5726f403249ae00959b7feafa56
+  exploratory_v2_config_hash: 1c213d4b8aa3ba2f0080db1f140e64cda2d53a097e804713ca2b8c9751b8e0ee
+  final_model: {index: exploratory_e1_runs.json, part: hybrid}   # expanding window, 13-cycle test blocks, V100, 3 seeds
+
+windows:
+  question: >-
+    Does retraining the final model more often (4-cycle test blocks instead of 13) or on only the most recent
+    52 cycles (a rolling instead of an expanding training window) change its forecasts?
+  model: hybrid_attention_gru        # the E1 final model, unchanged: HAR forecast as input, output HAR + correction
+  # Overrides of configs/eval.yaml harness; everything else is kept: first test block after 52 training cycles,
+  # 1-cycle embargo, inner validation on the last 26 training cycles behind a 1-cycle gap (so a rolling 52-cycle
+  # window leaves 25 inner-training cycles for early stopping), seeds 11-13, every model and training setting.
+  # Every variant starts testing at the same cycle and runs to the end of the data, so all variants and the
+  # reference forecast exactly the same test days.
+  variants:
+    rolling52_test13: {train_window_cycles: 52, test_cycles: 13}
+    expanding_test4: {train_window_cycles: null, test_cycles: 4}
+    rolling52_test4: {train_window_cycles: 52, test_cycles: 4}
+  comparison:
+    # Each test day is assigned to the reference walk (13-cycle block) that contains it, so every variant is
+    # scored on the reference's 26 blocks. Primary: per-block IC difference against the reference, paired t across
+    # blocks, Holm over the three variants. Supporting: per-block RMSE and QLIKE, blocks won, and Diebold-Mariano on
+    # daily squared and QLIKE losses (Newey-West, configs/eval.yaml dm_max_lags).
+    blocks: reference_walks
+    primary_metric: ic
+    family: windows
+  interpretation:
+    reject_better: "Retraining on this window improves the final model's ranking of next-day volatility."
+    reject_worse: "This window hurts the final model's ranking of next-day volatility."
+    not_reject: "No detectable difference from the expanding window with quarterly retraining."

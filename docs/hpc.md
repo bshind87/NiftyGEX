@@ -53,6 +53,9 @@ Scratch is purged each semester: `hpc/pull_results.sh` copies results back to th
    The v3 checks (`configs/eval_exploratory_v3.yaml`) are their own set: `bash hpc/remote.sh jobs v100-sxm2 v3` writes 12 scripts
    (A4: E3 attention + GRU with patience 8, 2 horizons x 3 seeds; A2: the E1 token corrections without `iv`, 2 models x 3 seeds)
    and replaces `jobs.json`, so the scheduler then runs only those.
+   The window check W (`configs/eval_exploratory_v4.yaml`) is another set: `bash hpc/remote.sh jobs v100-sxm2 v4` writes 9 scripts
+   (the E1 final model under 3 window variants x 3 seeds); after the pull and `scripts/merge_seeds.py`,
+   `scripts/run_exploratory_v4.py --variants tests` compares each variant with the final model on the same 26 blocks.
 6. **Calibration**: `bash hpc/remote.sh scheduler --waves calibration` (two 2-walk attention + GRU jobs: T2 at L = 12 and
    E3 h = 1). Logs print minutes and peak GPU memory per walk. The measured walk minutes go into `hpc/estimates.yaml`
    (committed), then step 5 again so each script knows its walk length.

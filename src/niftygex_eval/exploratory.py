@@ -79,3 +79,20 @@ def pooled_ic_bootstrap(frame: pl.DataFrame, reps: int, seed: int) -> dict[str, 
 def family(name: str, description: str, results: list[dict[str, Any]], alpha: float) -> dict[str, Any]:
     """Holm over registered tests; each result has ``test`` and ``p``."""
     return adjust_family(name, description, results, alpha)
+
+
+def rescore_on_blocks(predictions: pl.DataFrame, reference: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Re-label ``predictions`` with the reference walk containing each test day, and score them per block.
+
+    Used to compare runs whose walks differ (other test-block lengths or training windows) on the same blocks.
+    Both runs must forecast exactly the same test days; a missing or extra day raises. Returns the re-labelled
+    predictions (snapshot_at, walk_id, y, prediction) and per-block metrics (walk_id, n, ic, rmse, qlike, bias).
+    """
+    blocks = reference.select("snapshot_at", "walk_id")
+    keep = predictions.select("snapshot_at", "y", "prediction")
+    if keep.height != blocks.height or keep.join(blocks, on="snapshot_at", how="anti").height:
+        raise ValueError("predictions and reference must cover the same test days")
+    relabelled = keep.join(blocks, on="snapshot_at").select("snapshot_at", "walk_id", "y", "prediction").sort("snapshot_at")
+    rows = [{"walk_id": walk, **regression_metrics(part["y"].to_numpy(), part["prediction"].to_numpy())}
+            for (walk,), part in relabelled.group_by(["walk_id"], maintain_order=True)]
+    return relabelled, pl.DataFrame(rows).sort("walk_id")
