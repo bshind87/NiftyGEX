@@ -48,15 +48,16 @@ def main() -> None:
         horizons = [int(h) for h in v3["a4_e3_training_budget"]["horizons"]]
     if args.set == "v4":
         v4 = load_exploratory_v4_config()["exploratory_v4"]
-        if v4["compute"]["gpu_type"] != gpu_type:
-            raise SystemExit(f"v4 registers GPU type {v4['compute']['gpu_type']}, not {gpu_type}")
+        cluster = v4["compute"].get("cluster_backup", v4["compute"])
+        if cluster["gpu_type"] != gpu_type:
+            raise SystemExit(f"v4 registers GPU type {cluster['gpu_type']} on the cluster, not {gpu_type}")
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
     directory = Path(hpc["scratch_dir"]) / "outputs" / "hpc" / "jobs"
     directory.mkdir(parents=True, exist_ok=True)
     listed = []
     estimates_path = REPO_ROOT / "hpc" / "estimates.yaml"
     walk_minutes = (yaml.safe_load(estimates_path.read_text()) or {}).get("walk_minutes", {}) if estimates_path.exists() else {}
-    chosen = {"v3": lambda: v3_job_list(seeds, horizons), "v4": lambda: v4_job_list(seeds, list(v4["windows"]["variants"]))}
+    chosen = {"v3": lambda: v3_job_list(seeds, horizons), "v4": lambda: v4_job_list(seeds, [v for v in v4["windows"]["variants"] if v != v4["windows"]["reference"]])}
     for job in chosen.get(args.set, lambda: job_list(seeds, horizons))():
         path = directory / f"{job.name}.sbatch"
         path.write_text(render_script(job, hpc, gpu_type, walk_minutes.get(job.group)))

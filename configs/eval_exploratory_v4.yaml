@@ -7,14 +7,20 @@
 label: exploratory
 alpha: 0.05
 
-# Device rule as in E1-E3: the variants are compared with the E1 final model, which ran on V100s.
+# Device rule as in E1-E3: models compared with each other share one device and GPU type.
+# Amended 2026-12-13, before any v4 result: Explorer's GPU nodes are down (MGHPCC cooling emergency since 12 Dec, no
+# return date), so the reference and every variant run on the Mac's Apple-silicon GPU, and the reference final model
+# is re-run there (variant "reference"). Jobs already queued on the cluster at commit 2aa2279 (V100, compared with the
+# E1 V100 run) stay as a backup; runs are indexed by variant and device, so the two devices are never mixed.
 compute:
-  gpu_type: v100-sxm2
-  device: cuda
+  device: mps
+  gpu_type: apple-mps
+  cluster_backup: {device: cuda, gpu_type: v100-sxm2}
 references:
   main_eval_config_hash: 552a3501001a7610276f8828980db4e6546aa5726f403249ae00959b7feafa56
   exploratory_v2_config_hash: 1c213d4b8aa3ba2f0080db1f140e64cda2d53a097e804713ca2b8c9751b8e0ee
-  final_model: {index: exploratory_e1_runs.json, part: hybrid}   # expanding window, 13-cycle test blocks, V100, 3 seeds
+  final_model: {index: exploratory_e1_runs.json, part: hybrid}   # expanding window, 13-cycle test blocks, V100, 3 seeds:
+                                                                 # the reference for cluster (cuda) runs only
 
 windows:
   question: >-
@@ -26,7 +32,9 @@ windows:
   # window leaves 25 inner-training cycles for early stopping), seeds 11-13, every model and training setting.
   # Every variant starts testing at the same cycle and runs to the end of the data, so all variants and the
   # reference forecast exactly the same test days.
+  reference: reference                # configs/eval.yaml windows unchanged: the final model re-run on this device
   variants:
+    reference: {}
     rolling52_test13: {train_window_cycles: 52, test_cycles: 13}
     expanding_test4: {train_window_cycles: null, test_cycles: 4}
     rolling52_test4: {train_window_cycles: 52, test_cycles: 4}

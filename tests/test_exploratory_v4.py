@@ -26,6 +26,9 @@ def test_v4_changes_only_window_and_test_block_and_keeps_the_main_config() -> No
     assert cfg["exploratory_v4"]["references"]["main_eval_config_hash"].startswith("552a3501001a")
     for overrides in cfg["exploratory_v4"]["windows"]["variants"].values():
         assert set(overrides) <= {"train_window_cycles", "test_cycles"}
+    windows = cfg["exploratory_v4"]["windows"]
+    assert windows["variants"][windows["reference"]] == {}   # the re-run reference keeps configs/eval.yaml windows
+    assert cfg["exploratory_v4"]["compute"]["cluster_backup"]["gpu_type"] == "v100-sxm2"
 
 
 def test_every_variant_tests_exactly_the_reference_cycles() -> None:

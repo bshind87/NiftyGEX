@@ -1,7 +1,7 @@
 """Exploratory check W: the final model under shorter or rolling training windows (configs/eval_exploratory_v4.yaml).
 
   --variants rolling52_test13 expanding_test4 rolling52_test4   model runs (resume per walk)
-  --variants tests     block-matched comparison with the E1 final model -> outputs/results/exploratory_v4.json
+  --variants tests     block-matched comparison with the reference -> outputs/results/exploratory_v4_<device>.json
   --seed 11            cluster job: one training seed; scripts/merge_seeds.py averages the seeds and lists them
   --walks 2            development run on the first N walks (tag dev, never listed for the tests)
 
@@ -28,7 +28,7 @@ from niftygex_eval.forecast.table import forecast_table
 from niftygex_eval.harness import build_walks
 from niftygex_eval.results import ResultsStore
 
-INDEX = "exploratory_v4_runs.json"
+INDEX = "exploratory_v4_runs.json"   # keys "<variant>|<device>": devices are never mixed
 
 
 def variant_harness(cfg: dict, variant: str) -> dict:
@@ -80,7 +80,7 @@ def run_variant(variant: str, cfg: dict, seed: int | None, walks_limit: int | No
     if seed is None and not walks_limit:   # per-seed cluster runs are listed by scripts/merge_seeds.py
         index = Path(cfg["results_root"]) / INDEX
         runs = json.loads(index.read_text()) if index.exists() else {}
-        index.write_text(json.dumps({**runs, variant: run}, indent=2) + "\n")
+        index.write_text(json.dumps({**runs, f"{variant}|{device}": run}, indent=2) + "\n")
     print(f"{variant}: walks {per_walk.height}, mean IC {per_walk['ic'].mean():.3f}, {seconds / 60:.1f} min on {device}", flush=True)
 
 
@@ -88,16 +88,22 @@ def load_predictions(root: Path, run_id: str) -> pl.DataFrame:
     return pl.read_parquet(root / "runs" / run_id / "predictions.parquet")
 
 
-def run_tests(cfg: dict) -> None:
+def run_tests(cfg: dict, device: str) -> None:
     v4, root = cfg["exploratory_v4"], Path(cfg["results_root"])
-    ref_index = json.loads((root / v4["references"]["final_model"]["index"]).read_text())
-    reference_id = ref_index[v4["references"]["final_model"]["part"]]
+    runs = json.loads((root / INDEX).read_text()) if (root / INDEX).exists() else {}
+    runs = {key.split("|")[0]: run for key, run in runs.items() if key.endswith(f"|{device}")}
+    if device == "cuda":   # cluster runs: the E1 final model (V100) is the reference
+        ref_index = json.loads((root / v4["references"]["final_model"]["index"]).read_text())
+        reference_id = ref_index[v4["references"]["final_model"]["part"]]
+    elif v4["windows"]["reference"] in runs:
+        reference_id = runs[v4["windows"]["reference"]]
+    else:
+        raise SystemExit(f"no reference run on {device} yet")
     reference = load_predictions(root, reference_id)
     _, ref_blocks = rescore_on_blocks(reference, reference)
-    runs = json.loads((root / INDEX).read_text()) if (root / INDEX).exists() else {}
     lags = int(cfg["eval"]["forecast"].get("dm_max_lags", 5))
     results, tests = {}, []
-    for variant in v4["windows"]["variants"]:
+    for variant in [v for v in v4["windows"]["variants"] if v != v4["windows"]["reference"]]:
         if variant not in runs:
             results[variant] = {"status": "not run"}
             continue
@@ -112,12 +118,12 @@ def run_tests(cfg: dict) -> None:
             "dm_qlike": diebold_mariano(relabelled, reference, "qlike", lags)}
         if ic_test.get("p_two_sided") is not None:
             tests.append({"test": f"{variant}_vs_final", "p": ic_test["p_two_sided"], "mean_diff": ic_test["mean_diff"]})
-    out = {"label": "exploratory", "exploratory_v4_hash": cfg["exploratory_v4_hash"], "reference_run": reference_id,
+    out = {"label": "exploratory", "exploratory_v4_hash": cfg["exploratory_v4_hash"], "device": device, "reference_run": reference_id,
            "reference": {"pooled": regression_metrics(reference["y"].to_numpy(), reference["prediction"].to_numpy()),
                          "mean_block_ic": float(ref_blocks["ic"].mean()), "blocks": ref_blocks.height},
            "variants": results,
            "family": family(v4["windows"]["comparison"]["family"], v4["windows"]["question"], tests, float(v4["alpha"])) if tests else None}
-    (root / "exploratory_v4.json").write_text(json.dumps(out, indent=2, default=str) + "\n")
+    (root / f"exploratory_v4_{device}.json").write_text(json.dumps(out, indent=2, default=str) + "\n")
     for variant, r in results.items():
         if "ic" in r:
             print(f"{variant}: IC {r['ic']['mean_a']:.3f} vs final {r['ic']['mean_b']:.3f} (diff {r['ic']['mean_diff']:+.3f}, "
@@ -132,10 +138,11 @@ def main() -> None:
     parser.add_argument("--variants", nargs="+", required=True, choices=[*cfg["exploratory_v4"]["windows"]["variants"], "tests"])
     parser.add_argument("--seed", type=int, help="train this seed only (one cluster job per seed)")
     parser.add_argument("--walks", type=int, help="development run on the first N walks (tag dev)")
+    parser.add_argument("--device", default=cfg["exploratory_v4"]["compute"]["device"], help="tests: which device's runs to compare")
     args = parser.parse_args()
     for variant in args.variants:
         if variant == "tests":
-            run_tests(cfg)
+            run_tests(cfg, args.device)
         else:
             run_variant(variant, cfg, args.seed, args.walks)
 
