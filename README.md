@@ -57,7 +57,7 @@ Next-day scores, mean over the 26 test periods (IC: higher is better; RMSE and Q
 - **Reading.** GEX is not wrong but incomplete: HAR captures the persistent part of risk, and the full option chain carries a smaller, predictable correction to it. Attention pooling stays close to a plain average, so the network behaves like a learned sum over contracts.
 - **Caveat.** The final model was chosen after the exploratory E1 results. Its comparisons with LightGBM and HAR + GEX were added afterwards and are labelled exploratory (Holm across the two); they should be confirmed on new data.
 
-The full analysis is in the final report, [`docs/submission/NiftyGEX_Final_Report_3models.pdf`](docs/submission/NiftyGEX_Final_Report_3models.pdf). Data validation: [`docs/validation_report.md`](docs/validation_report.md); design and terms: [`docs/evaluation.md`](docs/evaluation.md), [`docs/glossary.md`](docs/glossary.md). A rerun from a clean commit reproduces every data file and prediction.
+The full analysis is in the final report, [`docs/submission/NiftyGEX_Final_Report_IEEE.pdf`](docs/submission/NiftyGEX_Final_Report_IEEE.pdf). Data validation: [`docs/validation_report.md`](docs/validation_report.md); design and terms: [`docs/evaluation.md`](docs/evaluation.md), [`docs/glossary.md`](docs/glossary.md). A rerun from a clean commit reproduces every data file and prediction.
 
 ## Repository layout
 
