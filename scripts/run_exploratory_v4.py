@@ -105,7 +105,10 @@ def run_tests(cfg: dict, device: str) -> None:
     results, tests = {}, []
     for variant in [v for v in v4["windows"]["variants"] if v != v4["windows"]["reference"]]:
         if variant not in runs:
-            results[variant] = {"status": "not run"}
+            # A registered variant without a finished run stays in the Holm family as "no result" (p = 1), so the
+            # adjustment never gets easier because a run was not completed.
+            results[variant] = {"status": "not completed"}
+            tests.append({"test": f"{variant}_vs_final", "p": 1.0, "mean_diff": None, "status": "not completed"})
             continue
         relabelled, blocks = rescore_on_blocks(load_predictions(root, runs[variant]), reference)
         ic_test = paired(blocks, ref_blocks, "ic", higher_is_better=True)

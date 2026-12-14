@@ -1,13 +1,13 @@
 # NiftyGEX project status
 
-**Last updated:** 2026-11-29 (three-model final report and presentation in docs/submission/)
+**Last updated:** 2026-12-13 (review-feedback window check W run; report section 9 added)
 **Plan of record:** proposal deck v9 as presented; v10 (kept locally, not in the repository) has the wording fixes (ladder steps 0–6, RQ1–RQ3)
 **Data config hash:** `1470391126a4` (all stage manifests in `outputs/manifests/`)
 **Eval config hash:** `552a3501001a` (forecast and development runs in `outputs/results/index.jsonl`)
-**Code:** main runs on `12b11a0`, E1–E3 on `60b6e18`, v3 checks on `56f802c`, clean-commit rerun on `d16f820` (all `git_dirty = false`). Commits are made through GitHub Desktop.
-**v2 / v3 exploratory config hashes:** `1c213d4b8aa3` / `ce47f4c521d1`
-**Tests:** 187 passed, 0 failed (`PYTHONPATH=src pytest -q` in the `niftygex` env)
-**Next milestone:** final presentation 2026-12-03 / 12-10
+**Code:** main runs on `12b11a0`, E1–E3 on `60b6e18`, v3 checks on `56f802c`, clean-commit rerun on `d16f820`, window check W on `208aace` (all `git_dirty = false`). Commits are made through GitHub Desktop.
+**v2 / v3 / v4 exploratory config hashes:** `1c213d4b8aa3` / `ce47f4c521d1` / `efebf8389cb4`
+**Tests:** 205 passed, 0 failed (`PYTHONPATH=src pytest -q` in the `niftygex` env)
+**Next milestone:** final report due 2026-12-17 (presentation given 2026-12-03)
 
 Status key: ✅ Completed · 🔄 In progress · ⏳ Pending · ⛔ Blocked · ❓ Unverified
 
@@ -149,6 +149,17 @@ Registered in `configs/eval_exploratory_v3.yaml` (hash `ce47f4c521d1`, commit `4
 | J3 | A3 combination vs best single models | ✅ | vs LightGBM +0.055, vs HAR-IV +0.034, both reject |
 | J4 | A4 E3 training budget (patience 8, 60 epochs) | ✅ | Still significantly worse than the best classical rung at 1 h and 2 h; no change vs patience 3: the E3 gap is not a training-budget effect |
 | J5 | B5–B8 reporting | ✅ | Conditional IC table; state-only QLIKE (tokens add no detectable QLIKE gain); GEX beyond HAR: not detectably; detectable-effect statement for RQ1 |
+
+### K. Review feedback: training windows (check W) ✅
+
+Registered in `configs/eval_exploratory_v4.yaml` before any run (amended the same day, before any result, to run on the Mac's Apple-silicon GPU: Explorer's GPU nodes were down after the MGHPCC cooling emergency of 12 Dec); runs on `208aace`, clean, hash `efebf8389cb4`. `scripts/run_exploratory_v4.py` → `outputs/results/exploratory_v4_mps.json`; report section 9.
+
+| ID | Variant | Status | Summary |
+|---|---|---|---|
+| K1 | Reference re-run on the Mac (expanding, 13-cycle blocks) | ✅ | IC 0.491 (V100 run 0.492): the device does not change the result |
+| K2 | Rolling 52 cycles, 13-cycle blocks | ✅ | IC 0.453 (−0.037), worse on IC, RMSE and QLIKE; Holm p 0.055 over the 3 registered variants |
+| K3 | Rolling 52 cycles, 4-cycle blocks | ✅ | IC 0.436 (−0.055), Holm p 0.024: significantly worse |
+| K4 | Expanding, 4-cycle blocks | ⛔ | Stopped at walk 4 of 83 by decision (deadline); counts as p = 1 in the Holm family; checkpoints kept, resumable |
 
 ### G. External tasks
 
@@ -327,6 +338,12 @@ From `outputs/reports/missing_data.md`:
 - Final deliverables reframed around three models: HAR + GEX (traditional), tuned LightGBM (baseline) and attention + GRU built on HAR (final, the E1 hybrid run). Report and HTML presentation in `docs/submission/` (committed); their build scripts and the speaker notes stay local. The final model's comparisons with LightGBM and HAR + GEX were added after the choice, so they are labelled exploratory (Holm across the two); its registered E1 tests are reported as registered.
 
 - Talk planned for 15 minutes (timed script about 14.5 minutes), recorded on Teams; speaker notes with background and likely questions are generated from the deck (`NiftyGEX_Speaker_Notes.pdf`, local).
+
+**2026-12-13**
+- Review feedback (presentation, Dec 3): shorter training windows and "why not a Transformer". Window check W registered in `configs/eval_exploratory_v4.yaml` (final model only). Cluster jobs were prepared at `2aa2279`, but Explorer's GPU nodes went down (MGHPCC cooling emergency), so the config was amended before any result to run on the Mac GPU with the reference re-run there; the queued cluster job was cancelled. Local runs hit an MPS out-of-memory error from cached memory growing across walks; each variant then ran in its own process and resumed from its walk checkpoints.
+- The monthly expanding variant was stopped before finishing, to meet the report deadline; unfinished registered variants count as p = 1 in the Holm family.
+- Report: new section 9 "Work on review feedback" (9.1 windows, 9.2 Transformer: the model already has a Transformer encoder across contracts; a GRU over time), two future-work rows; later sections renumbered.
+- `docs/report_templates/` (sample reports from an earlier batch) is gitignored.
 
 ## Open questions
 
